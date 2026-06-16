@@ -8,5 +8,5 @@ class ApiEndpoints {
 
   // OpenTDB Endpoints
   static const String openTdbCategoryUrl = '$baseUrl/api_category.php';
-  static const String openTdbQuestionUrl = '/api.php';
+  static const String openTdbQuestionUrl = '$baseUrl/api.php';
 }

@@ -38,6 +38,58 @@ class QuizProvider extends ChangeNotifier{
   }
 
 
+  Future<List<QuestionModel>> fetchQuestions(int amount,int category) async {
+    try{
+
+      final response = await _apiService.get(ApiEndpoints.openTdbQuestionUrl,
+          queryParameters: {
+            'amount': amount.toString(),
+            'category': category.toString(),
+          }
+      );
+
+      if(response.statusCode == 200){
+        final List results = response.data['results'];
+        return results.map((data){
+          final String question = data['question'];
+          final String correctAnswerStr = data['correct_answer'];
+          final List<String> incorrectAnswers = List<String>.from(data["incorrect_answers"]);
+          List<String> options = List<String>.from(incorrectAnswers);
+          options.add(correctAnswerStr);
+          options.shuffle();
+          final int correctAnswerIndex = options.indexOf(correctAnswerStr);
+          return QuestionModel(
+              questions: question,
+              options: options,
+              correctAnswer: correctAnswerIndex
+          );
+
+        }).toList();
+
+      }
+      else{
+        throw Exception("Failed to fetch questions");
+      }
+
+
+    }catch(e){
+      throw Exception("Error fetching questions: $e");
+
+
+    }
+
+
+  }
+
+
+
+
+
+
+
+
+
+
 
 
 

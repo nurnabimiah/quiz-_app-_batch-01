@@ -1,4 +1,5 @@
 
+import 'package:class_1/model/category_respone_model.dart';
 import 'package:class_1/provider/counter_provider.dart';
 import 'package:class_1/provider/navigation_provider.dart';
 import 'package:class_1/provider/quiz_provider.dart';
@@ -64,7 +65,7 @@ class YourApp extends StatelessWidget{
        GoRoute(
            path: '/question',
            builder: (context,state) {
-             final category = state.extra as CategoryModel;
+             final category = state.extra as TriviaCategory;
              return QuestionScreen(category: category);
            }
        ),
