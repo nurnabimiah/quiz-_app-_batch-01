@@ -1,7 +1,11 @@
 
+import 'dart:async';
+
 import 'package:class_1/api/api_endpoints.dart';
 import 'package:class_1/api/api_service.dart';
+import 'package:class_1/db_helper/quiz_db_helper.dart';
 import 'package:class_1/model/category_respone_model.dart';
+import 'package:class_1/model/firebase_category.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/category_class.dart';
@@ -80,6 +84,47 @@ class QuizProvider extends ChangeNotifier{
 
 
   }
+
+  List<FirebaseCategory> firebaseCategories = [];
+  StreamSubscription? _categoriesSubscription;
+
+
+  void  fetchFirebaseCategories() {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+
+
+    _categoriesSubscription?.cancel();
+    _categoriesSubscription = QuizDbHelper.getAllCateories().listen((snapshot) async {
+      List<FirebaseCategory> tempCategories = [];
+
+      for (var doc in snapshot.docs) {
+        final data = doc.data();
+        tempCategories.add(FirebaseCategory(
+            id: doc.id,
+            name: data["name"],
+            questionCount: 2
+        ));
+      }
+      firebaseCategories = tempCategories;
+      isLoading = false;
+      notifyListeners();
+    } ,onError: (e){
+      errorMessage = "Failed to load categories : $e";
+      isLoading = false;
+      notifyListeners();
+
+    });
+
+  }
+
+
+
+
+
+
+
 
 
 
