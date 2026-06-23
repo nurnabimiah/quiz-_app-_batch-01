@@ -27,7 +27,9 @@ class RoleSelectionScreen extends StatelessWidget {
             SizedBox(height: 40,),
             
             ElevatedButton.icon(
-                onPressed: (){}, 
+                onPressed: (){
+                  context.go('/student_login');
+                  },
                 label: Text('Student',style: TextStyle(fontSize: 18),),
                 icon: Icon(Icons.school,size: 28,),
                 style: ElevatedButton.styleFrom(

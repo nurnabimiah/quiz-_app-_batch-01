@@ -3,6 +3,9 @@
 
 import 'package:class_1/utils/category_class.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:class_1/provider/quiz_provider.dart';
+import 'package:class_1/db_helper/quiz_db_helper.dart';
 
 class AddQuizScreen extends StatefulWidget {
   const AddQuizScreen({super.key});
@@ -23,42 +26,66 @@ class _AddQuizScreenState extends State<AddQuizScreen> {
 
   final List<QuestionModel> questions = [];
 
-  String selectedCategory = "Science";
+  String? selectedCategoryId;
   int correctAnswer = 0;
 
-  // void saveQuestion(){
-  //
-  //   for( var category in categories){
-  //     if(category.name == selectedCategory){
-  //       category.questions.add(
-  //         QuestionModel(
-  //             questions: questionController.text,
-  //             options: [
-  //               option1Controller.text,
-  //               option2Controller.text,
-  //               option3Controller.text,
-  //               option4Controller.text,
-  //             ],
-  //             correctAnswer: correctAnswer
-  //         )
-  //
-  //       );
-  //
-  //       break;
-  //
-  //     }
-  //   }
-  //
-  //   Navigator.pop(context);
-  //
-  //
-  //
-  // }
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_){
+      final provider = context.read<QuizProvider>();
+      if(provider.firebaseCategories.isEmpty){
+        provider.fetchFirebaseCategories();
+      }
+    });
+  }
+
+  void saveQuestion() async {
+    if (selectedCategoryId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select a category')));
+      return;
+    }
+    
+    if (questionController.text.isEmpty || 
+        option1Controller.text.isEmpty || 
+        option2Controller.text.isEmpty || 
+        option3Controller.text.isEmpty || 
+        option4Controller.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill all fields')));
+      return;
+    }
+
+    final question = QuestionModel(
+      questions: questionController.text,
+      options: [
+        option1Controller.text,
+        option2Controller.text,
+        option3Controller.text,
+        option4Controller.text,
+      ],
+      correctAnswer: correctAnswer,
+    );
+
+    try {
+      await QuizDbHelper.saveQuestion(selectedCategoryId!, question);
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Question saved successfully')));
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if(mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save question: $e')));
+      }
+    }
+  }
 
 
 
   @override
   Widget build(BuildContext context) {
+    final quizProvider = context.watch<QuizProvider>();
+    final categories = quizProvider.firebaseCategories;
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.blue,
@@ -81,29 +108,31 @@ class _AddQuizScreenState extends State<AddQuizScreen> {
           
             children: [
 
-              // DropdownButtonFormField(
-              //     decoration: InputDecoration(
-              //       labelText: "Select Category",
-              //       border: OutlineInputBorder(
-              //
-              //       )
-              //     ),
-              //     items: categories.map((cateory){
-              //       return DropdownMenuItem(
-              //           value: cateory.name,
-              //           child: Text(cateory.name)
-              //       );
-              //
-              //     }).toList() ,
-              //     onChanged: (value){
-              //       setState(() {
-              //         selectedCategory = value!;
-              //         print("========================== selected category: ${selectedCategory}");
-              //
-              //       });
-              //
-              //     }
-              // ),
+              DropdownButtonFormField<String>(
+                  value: selectedCategoryId,
+                  hint: const Text("Select Category"),
+                  decoration: const InputDecoration(
+                    labelText: "Select Category",
+                    border: OutlineInputBorder(
+
+                    )
+                  ),
+                  items: categories.map((category){
+                    return DropdownMenuItem<String>(
+                        value: category.id,
+                        child: Text(category.name ?? '')
+                    );
+
+                  }).toList() ,
+                  onChanged: (value){
+                    setState(() {
+                      selectedCategoryId = value;
+                      print("========================== selected category: ${selectedCategoryId}");
+
+                    });
+
+                  }
+              ),
           
           
           
@@ -197,8 +226,7 @@ class _AddQuizScreenState extends State<AddQuizScreen> {
                 height: 55,
                 child: ElevatedButton(
                     onPressed: (){
-                      // saveQuestion();
-          
+                      saveQuestion();
                     },
                     child: Text("Save Quiz")
                 ),

@@ -6,6 +6,7 @@ import 'package:class_1/api/api_service.dart';
 import 'package:class_1/db_helper/quiz_db_helper.dart';
 import 'package:class_1/model/category_respone_model.dart';
 import 'package:class_1/model/firebase_category.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../utils/category_class.dart';
@@ -16,6 +17,8 @@ class QuizProvider extends ChangeNotifier{
   List<TriviaCategory> categories = [];
   bool isLoading = false;
   String? errorMessage;
+  static const String _collectionCategory ='Categories';
+  static final FirebaseFirestore _db = FirebaseFirestore.instance;
 
 
   Future<void> fetchCategories () async {
@@ -101,10 +104,13 @@ class QuizProvider extends ChangeNotifier{
 
       for (var doc in snapshot.docs) {
         final data = doc.data();
+        
+        int count = await QuizDbHelper.getQuestionCount(doc.id);
+
         tempCategories.add(FirebaseCategory(
             id: doc.id,
             name: data["name"],
-            questionCount: 2
+            questionCount: count
         ));
       }
       firebaseCategories = tempCategories;
@@ -121,7 +127,16 @@ class QuizProvider extends ChangeNotifier{
 
 
 
-
+  static Future<void> saveQuestion(String categoryId, QuestionModel question) async {
+    await _db.collection(_collectionCategory)
+        .doc(categoryId)
+        .collection('Questions')
+        .add({
+      'question': question.questions,
+      'options': question.options,
+      'correctAnswer': question.correctAnswer,
+    });
+  }
 
 
 
